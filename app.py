@@ -438,13 +438,54 @@ elif page == "Historical Backtesting":
 
     st.subheader("Average Stock Return vs Benchmark")
 
-    chart_data = performance[
-        ["Average_Return", "Benchmark_Return"]
-    ] * 100
+    stock_returns = performance["Average_Return"] * 100
+    benchmark_returns = performance["Benchmark_Return"] * 100
 
-    st.bar_chart(chart_data, stack=False)
-    st.caption("Returns displayed in percentage points.")
+    signal_colors = {
+        "BUY": "#16a34a",
+        "HOLD": "#d97706",
+        "SELL": "#dc2626"
+    }
 
+    fig = go.Figure()
+
+    fig.add_trace(go.Bar(
+        name="Stock Return",
+        x=stock_returns.index,
+        y=stock_returns.values,
+        marker_color=[
+            signal_colors.get(s, "#64748b")
+            for s in stock_returns.index
+        ],
+        text=[f"{v:.2f}%" for v in stock_returns],
+        textposition="outside"
+    ))
+
+    fig.add_trace(go.Bar(
+        name="Benchmark Return",
+        x=benchmark_returns.index,
+        y=benchmark_returns.values,
+        marker_color="#94a3b8",
+        text=[f"{v:.2f}%" for v in benchmark_returns],
+        textposition="outside"
+    ))
+
+    fig.update_layout(
+        barmode="group",
+        height=400,
+        yaxis_title="Average Return (%)",
+        yaxis=dict(range=[0, 20], ticksuffix="%"),
+        xaxis=dict(categoryorder="array",
+                   categoryarray=["BUY", "HOLD", "SELL"]),
+        legend=dict(orientation="h", y=1.12),
+        margin=dict(t=50, b=20, l=20, r=20)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption(
+        "Stock returns are compared against their corresponding benchmark returns."
+    )
     st.subheader("Median Stock Returns")
 
     median_returns = performance["Median_Return"] * 100
