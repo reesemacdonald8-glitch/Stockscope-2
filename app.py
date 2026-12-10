@@ -43,7 +43,7 @@ st.caption(
     "Investment signals are model-based, not financial advice."
 )
 
-st.sidebar.title("StockScope 2")
+st.sidebar.title("Stock Scope🔍")
 
 page = st.sidebar.radio(
     "Navigation",
