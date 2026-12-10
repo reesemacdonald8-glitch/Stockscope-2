@@ -746,6 +746,30 @@ elif page == "Methodology":
     - High accruals
     """)
 
+    st.subheader("Historical Backtesting Methodology")
+
+    st.write(
+        "Historical financial ratios were used to calculate "
+        "investment scores and classify stocks as BUY, HOLD "
+        "or SELL. Subsequent stock returns were compared "
+        "against benchmark returns to evaluate the "
+        "effectiveness of the investment signals."
+    )
+
+    st.write(
+        "The backtesting analysis evaluates average returns, "
+        "median returns, excess returns and signal accuracy. "
+        "BUY signals are considered successful when stocks "
+        "outperform the benchmark, while SELL signals are "
+        "considered successful when stocks underperform it."
+    )
+
+    st.write(
+        "Historical performance does not guarantee future "
+        "results. The backtesting results are intended to "
+        "evaluate the strengths and weaknesses of the model."
+    )
+
     st.subheader("Data Source and Limitations")
 
     st.write(
