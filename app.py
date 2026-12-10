@@ -273,20 +273,41 @@ elif page == "Company Analysis":
 
     st.subheader("Investment Scores")
 
-    c1, c2, c3 = st.columns(3)
+    categories = ["Valuation", "Profitability", "Financial Health"]
 
-    c1.metric(
-        "Valuation",
-        f"{stock['Valuation Score']:.2f}"
+    scores = [
+        stock["Valuation Score"],
+        stock["Profitability Score"],
+        stock["Financial Health Score"]
+    ]
+
+    colors = [
+        "#16a34a" if s >= 70 else
+        "#d97706" if s >= 35 else
+        "#dc2626" for s in scores
+    ]
+
+    fig = go.Figure(go.Bar(
+        x=scores,
+        y=categories,
+        orientation="h",
+        marker_color=colors,
+        text=[f"{s:.2f}" for s in scores],
+        textposition="outside",
+        cliponaxis=False
+    ))
+
+    fig.update_layout(
+        height=250,
+        margin=dict(t=10, b=10, l=10, r=50),
+        xaxis=dict(range=[0, 100], title="Score out of 100"),
+        yaxis=dict(autorange="reversed"),
+        showlegend=False
     )
-    c2.metric(
-        "Profitability",
-        f"{stock['Profitability Score']:.2f}"
-    )
-    c3.metric(
-        "Financial Health",
-        f"{stock['Financial Health Score']:.2f}"
-    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption("Higher scores indicate stronger performance in each category.")
 
     st.subheader("Sector Comparison")
 
