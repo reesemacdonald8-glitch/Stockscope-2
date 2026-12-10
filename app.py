@@ -389,7 +389,21 @@ elif page == "Company Analysis":
     st.dataframe(
         ratio_table,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
+        height=430,
+        column_config={
+            "Percentile Rank": st.column_config.ProgressColumn(
+                "Percentile Rank",
+                min_value=0,
+                max_value=100,
+                format="%.2f"
+            )
+        }
+    )
+
+    st.caption(
+        "Percentile rankings show the company's relative "
+        "position on each financial ratio on a scale of 0 to 100."
     )
 
 elif page == "Historical Backtesting":
