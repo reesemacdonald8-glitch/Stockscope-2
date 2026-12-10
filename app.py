@@ -1,0 +1,516 @@
+import streamlit as st
+import pandas as pd
+from pathlib import Path
+
+st.set_page_config(
+    page_title="StockScope 2",
+    page_icon="📊",
+    layout="wide"
+)
+
+BASE = Path(__file__).resolve().parent
+
+@st.cache_data
+def load_data():
+    stocks = pd.read_csv(BASE / "stockscope_2_analysis.csv")
+    backtest = pd.read_csv(BASE / "preliminary_backtest.csv")
+    performance = pd.read_csv(
+        BASE / "performance_summary.csv", index_col=0
+    )
+    ratios = pd.read_csv(
+        BASE / "ratio_correlations.csv", index_col=0
+    )
+    scores = pd.read_csv(
+        BASE / "score_correlations.csv", index_col=0
+    )
+    return stocks, backtest, performance, ratios, scores
+
+df, backtest, performance, ratios, scores = load_data()
+
+st.title("StockScope 2 📊")
+st.subheader("Financial Screening and Investment Analysis")
+
+st.write(
+    "Identify potential BUY, HOLD and SELL opportunities "
+    "using 11 financial ratios, investment scores, "
+    "risk assessments and historical backtesting."
+)
+
+st.caption(
+    "Academic investment research tool. "
+    "Investment signals are model-based, not financial advice."
+)
+
+st.sidebar.title("StockScope 2")
+
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Market Overview",
+        "Stock Screener",
+        "Company Analysis",
+        "Historical Backtesting",
+        "Financial Ratio Analysis",
+        "Methodology"
+    ]
+)
+
+if page == "Market Overview":
+
+    st.header("Market Overview")
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric("Companies Analyzed", f"{len(df):,}")
+    c2.metric("BUY", int((df["Investment Signal"] == "BUY").sum()))
+    c3.metric("HOLD", int((df["Investment Signal"] == "HOLD").sum()))
+    c4.metric("SELL", int((df["Investment Signal"] == "SELL").sum()))
+
+    left, right = st.columns(2)
+
+    with left:
+        st.subheader("Investment Classifications")
+        st.bar_chart(df["Investment Signal"].value_counts())
+
+    with right:
+        st.subheader("Risk Distribution")
+        st.bar_chart(df["Risk Level"].value_counts())
+
+    st.subheader("Companies by Sector")
+    st.bar_chart(df["sector"].value_counts())
+
+    st.subheader("Highest Scoring Companies")
+
+    columns = [
+        "ticker", "company", "sector",
+        "Overall Score", "Investment Signal", "Risk Level"
+    ]
+
+    st.dataframe(
+        df.sort_values("Overall Score", ascending=False)
+        [columns].head(20).round(2),
+        use_container_width=True,
+        hide_index=True
+    )
+
+elif page == "Stock Screener":
+
+    st.header("Interactive Stock Screener")
+
+    signals = st.sidebar.multiselect(
+        "Investment Signal",
+        ["BUY", "HOLD", "SELL"],
+        default=["BUY", "HOLD", "SELL"]
+    )
+
+    sectors = sorted(df["sector"].dropna().unique())
+
+    selected_sectors = st.sidebar.multiselect(
+        "Sector",
+        sectors,
+        default=sectors
+    )
+
+    risk = st.sidebar.multiselect(
+        "Risk Level",
+        ["Low", "Moderate", "High"],
+        default=["Low", "Moderate", "High"]
+    )
+
+    minimum_score = st.sidebar.slider(
+        "Minimum Overall Score", 0, 100, 0
+    )
+
+    search = st.text_input("Search by company name or ticker")
+
+    filtered = df[
+        df["Investment Signal"].isin(signals)
+        & df["sector"].isin(selected_sectors)
+        & df["Risk Level"].isin(risk)
+        & (df["Overall Score"] >= minimum_score)
+    ].copy()
+
+    if search:
+        filtered = filtered[
+            filtered["ticker"].str.contains(
+                search, case=False, regex=False, na=False
+            )
+            | filtered["company"].str.contains(
+                search, case=False, regex=False, na=False
+            )
+        ]
+
+    sort_by = st.selectbox(
+        "Sort companies by",
+        [
+            "Overall Score",
+            "Valuation Score",
+            "Profitability Score",
+            "Financial Health Score",
+            "Sector Score"
+        ]
+    )
+
+    ascending = st.checkbox("Lowest scores first")
+
+    filtered = filtered.sort_values(
+        sort_by, ascending=ascending
+    )
+
+    st.metric("Matching Companies", len(filtered))
+
+    columns = [
+        "ticker", "company", "sector",
+        "Overall Score", "Valuation Score",
+        "Profitability Score", "Financial Health Score",
+        "Investment Signal", "Risk Level"
+    ]
+
+    st.dataframe(
+        filtered[columns].round(2),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Screening Results",
+        filtered.to_csv(index=False),
+        "stockscope_screening_results.csv",
+        "text/csv"
+    )
+
+elif page == "Company Analysis":
+
+    st.header("Individual Company Analysis")
+
+    ticker = st.selectbox(
+        "Select a company",
+        sorted(df["ticker"].unique())
+    )
+
+    stock = df[df["ticker"] == ticker].iloc[0]
+
+    st.subheader(f"{stock['company']} ({ticker})")
+
+    st.write("Sector:", stock["sector"])
+    st.write("Industry:", stock["industry"])
+    st.write("Financial statement date:", stock["financial_date"])
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Overall Score", f"{stock['Overall Score']:.2f}")
+    c2.metric("Investment Signal", stock["Investment Signal"])
+    c3.metric("Risk Level", stock["Risk Level"])
+
+    st.subheader("Investment Scores")
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Valuation",
+        f"{stock['Valuation Score']:.2f}"
+    )
+    c2.metric(
+        "Profitability",
+        f"{stock['Profitability Score']:.2f}"
+    )
+    c3.metric(
+        "Financial Health",
+        f"{stock['Financial Health Score']:.2f}"
+    )
+
+    st.subheader("Sector Comparison")
+
+    st.write(
+        f"Sector rank: {stock['Sector Rank']} "
+        f"out of {stock['Sector Company Count']} companies"
+    )
+
+    st.write(f"Sector score: {stock['Sector Score']:.2f}")
+
+    st.subheader("Investment Explanation")
+    st.write(stock["Investment Explanation"])
+
+    left, right = st.columns(2)
+
+    with left:
+        st.subheader("Key Strengths")
+        st.write(stock["Key Strengths"])
+
+    with right:
+        st.subheader("Key Weaknesses")
+        st.write(stock["Key Weaknesses"])
+
+    st.subheader("Risk Warnings")
+    st.write(stock["Risk Warnings"])
+    st.write("Number of risk flags:", stock["Risk Count"])
+
+    st.subheader("Financial Ratios")
+
+    ratio_names = [
+        "Earnings Yield",
+        "Enterprise Yield",
+        "Free Cash Flow Yield",
+        "Gross Profit Yield",
+        "Book-to-Market",
+        "GPA",
+        "STA",
+        "ROA",
+        "CFO to Assets",
+        "Gross Margin",
+        "Liabilities to Assets"
+    ]
+
+    ratio_table = pd.DataFrame({
+        "Financial Ratio": ratio_names,
+        "Value": [
+            f"{stock[r]:.2%}" if r in stock.index else "N/A"
+            for r in ratio_names
+        ],
+        "Percentile Rank": [
+            round(stock[r + " Rank"], 2)
+            if r + " Rank" in stock.index else None
+            for r in ratio_names
+        ]
+    })
+
+    st.dataframe(
+        ratio_table,
+        use_container_width=True,
+        hide_index=True
+    )
+
+elif page == "Historical Backtesting":
+
+    st.header("Historical Backtesting")
+
+    st.write(
+        "Historical investment signals are compared with "
+        "subsequent stock returns and benchmark returns "
+        "to evaluate the model's performance."
+    )
+
+    c1, c2 = st.columns(2)
+
+    c1.metric("Historical Observations", len(backtest))
+    c2.metric(
+        "Companies Backtested",
+        backtest["Ticker"].nunique()
+    )
+
+    st.subheader("Historical Performance by Investment Signal")
+
+    formatted = performance.copy()
+
+    for col in formatted.columns:
+        if col != "Observations":
+            formatted[col] = formatted[col].apply(
+                lambda x: f"{x:.2%}" if pd.notna(x) else "N/A"
+            )
+
+    st.dataframe(formatted, use_container_width=True)
+
+    st.subheader("Average Stock Return vs Benchmark")
+
+    chart_data = performance[
+        ["Average_Return", "Benchmark_Return"]
+    ] * 100
+
+    st.bar_chart(chart_data)
+    st.caption("Returns displayed in percentage points.")
+
+    st.subheader("Median Stock Returns")
+
+    st.bar_chart(performance["Median_Return"] * 100)
+
+    st.subheader("Signal Accuracy")
+
+    accuracy = performance["Signal_Accuracy"].dropna() * 100
+    st.bar_chart(accuracy)
+
+    st.write(
+        "BUY accuracy measures how often BUY stocks "
+        "outperformed the benchmark. SELL accuracy measures "
+        "how often SELL stocks underperformed the benchmark."
+    )
+
+    st.subheader("Interpretation of Results")
+
+    st.write(
+        "BUY stocks underperformed the benchmark on average. "
+        "SELL stocks had a negative median return, but several "
+        "extreme positive returns increased their average return."
+    )
+
+    st.warning(
+        "These preliminary results do not demonstrate consistent "
+        "market outperformance. Historical performance does not "
+        "guarantee future results."
+    )
+
+    st.subheader("Historical Investment Records")
+
+    historical_signal = st.multiselect(
+        "Filter historical signals",
+        ["BUY", "HOLD", "SELL"],
+        default=["BUY", "HOLD", "SELL"]
+    )
+
+    historical_filtered = backtest[
+        backtest["Investment Signal"].isin(historical_signal)
+    ]
+
+    historical_columns = [
+        "Ticker", "Investment Date",
+        "Return End Date", "Overall Score",
+        "Investment Signal", "Stock Return",
+        "Benchmark Return", "Excess Return"
+    ]
+
+    historical_display = historical_filtered[
+        historical_columns
+    ].copy()
+
+    for col in [
+        "Stock Return", "Benchmark Return", "Excess Return"
+    ]:
+        historical_display[col] = historical_display[col].map(
+            lambda x: f"{x:.2%}"
+        )
+
+    st.dataframe(
+        historical_display,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Historical Backtesting Results",
+        historical_filtered.to_csv(index=False),
+        "stockscope_backtesting_results.csv",
+        "text/csv"
+    )
+
+elif page == "Financial Ratio Analysis":
+
+    st.header("Financial Ratio Analysis")
+
+    st.write(
+        "Explore the historical relationships between "
+        "financial indicators and subsequent investment returns."
+    )
+
+    st.subheader("Individual Financial Ratio Correlations")
+
+    st.dataframe(ratios.round(4), use_container_width=True)
+    st.bar_chart(ratios)
+
+    st.caption(
+        "These are correlations of the raw financial ratios "
+        "with historical returns, not percentile rankings."
+    )
+
+    st.subheader("Investment Score Correlations")
+
+    st.dataframe(scores.round(4), use_container_width=True)
+    st.bar_chart(scores)
+
+    st.write(
+        "Positive correlations indicate that higher values "
+        "were associated with higher returns. Negative "
+        "correlations indicate the opposite relationship."
+    )
+
+    st.info(
+        "The observed correlations are relatively weak. "
+        "Financial ratios alone cannot reliably predict "
+        "future stock performance."
+    )
+
+elif page == "Methodology":
+
+    st.header("Investment Screening Methodology")
+
+    st.write(
+        "StockScope 2 evaluates companies using 11 financial "
+        "ratios across three investment categories."
+    )
+
+    st.subheader("1. Valuation — 40%")
+
+    st.markdown("""
+    - Earnings Yield
+    - Enterprise Yield
+    - Free Cash Flow Yield
+    - Gross Profit Yield
+    - Book-to-Market
+    """)
+
+    st.subheader("2. Profitability — 40%")
+
+    st.markdown("""
+    - Gross Profitability (GPA)
+    - Return on Assets (ROA)
+    - Operating Cash Flow to Assets
+    - Gross Margin
+    """)
+
+    st.subheader("3. Financial Health — 20%")
+
+    st.markdown("""
+    - Sloan Accruals (STA)
+    - Liabilities to Assets
+    """)
+
+    st.subheader("Overall Investment Score")
+
+    st.latex(
+        r"Score = 0.40V + 0.40P + 0.20H"
+    )
+
+    st.write(
+        "V represents valuation, P represents profitability, "
+        "and H represents financial health."
+    )
+
+    st.subheader("Investment Classifications")
+
+    st.write("BUY: Overall score of 70 or higher.")
+    st.write("HOLD: Overall score from 35 to below 70.")
+    st.write("SELL: Overall score below 35.")
+
+    st.subheader("Risk Assessment")
+
+    st.markdown("""
+    The model identifies financial warning signs including:
+
+    - Negative earnings
+    - Negative free cash flow
+    - Negative book equity
+    - High liabilities
+    - Negative operating cash flow
+    - High accruals
+    """)
+
+    st.subheader("Data Source and Limitations")
+
+    st.write(
+        "Financial statements and historical stock prices "
+        "were collected using Yahoo Finance through yfinance. "
+        "The application uses saved financial data rather "
+        "than live market prices."
+    )
+
+    st.write(
+        "Limitations include historical data availability, "
+        "potential survivorship bias, financial reporting "
+        "timing, extreme stock returns and the limited "
+        "historical backtesting sample."
+    )
+
+st.divider()
+
+st.caption(
+    "StockScope 2 | Financial Screening and Historical Backtesting "
+    "| ACCT 3343"
+)
