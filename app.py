@@ -451,7 +451,7 @@ elif page == "Historical Backtesting":
 
     st.subheader("Signal Accuracy")
 
-    accuracy = performance["Signal_Accuracy"].dropna() * 100
+    accuracy = performance["Signal Accuracy"].dropna() * 100
     st.bar_chart(accuracy)
 
     st.write(
