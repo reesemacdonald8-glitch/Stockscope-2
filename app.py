@@ -332,22 +332,31 @@ elif page == "Company Analysis":
     st.caption("Higher bar completion indicates a stronger sector ranking.")
 
     st.subheader("Investment Explanation")
-    st.write(stock["Investment Explanation"])
+    st.info(stock["Investment Explanation"])
 
     left, right = st.columns(2)
 
     with left:
         st.subheader("Key Strengths")
-        st.write(stock["Key Strengths"])
+        st.success(stock["Key Strengths"])
 
     with right:
         st.subheader("Key Weaknesses")
-        st.write(stock["Key Weaknesses"])
+        st.error(stock["Key Weaknesses"])
 
     st.subheader("Risk Warnings")
-    st.write(stock["Risk Warnings"])
-    st.write("Number of risk flags:", stock["Risk Count"])
 
+    risk_count = int(stock["Risk Count"])
+    risk_level = stock["Risk Level"]
+
+    if risk_count == 0:
+        st.success("No screening flags identified.")
+    elif risk_level == "High":
+        st.error(stock["Risk Warnings"])
+    else:
+        st.warning(stock["Risk Warnings"])
+
+    st.metric("Number of Risk Flags", risk_count)
     st.subheader("Financial Ratios")
 
     ratio_names = [
