@@ -249,9 +249,12 @@ elif page == "Company Analysis":
 
     st.header("Individual Company Analysis")
 
+    company_names = df.set_index("ticker")["company"].to_dict()
+
     ticker = st.selectbox(
-        "Select a company",
-        sorted(df["ticker"].unique())
+        "Search by company name or ticker",
+        sorted(df["ticker"].unique()),
+        format_func=lambda t: f"{t} — {company_names[t]}"
     )
 
     stock = df[df["ticker"] == ticker].iloc[0]
