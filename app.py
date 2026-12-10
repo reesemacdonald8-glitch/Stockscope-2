@@ -442,17 +442,52 @@ elif page == "Historical Backtesting":
         ["Average_Return", "Benchmark_Return"]
     ] * 100
 
-    st.bar_chart(chart_data)
+    st.bar_chart(chart_data, stack=False)
     st.caption("Returns displayed in percentage points.")
 
     st.subheader("Median Stock Returns")
 
-    st.bar_chart(performance["Median_Return"] * 100)
+    median_returns = performance["Median_Return"] * 100
+
+    fig = go.Figure(go.Bar(
+        x=median_returns.index,
+        y=median_returns.values,
+        marker_color=[
+            "#16a34a" if v >= 0 else "#dc2626"
+            for v in median_returns
+        ],
+        text=[f"{v:.2f}%" for v in median_returns],
+        textposition="outside"
+    ))
+
+    fig.update_layout(
+        height=350,
+        yaxis_title="Median Return (%)",
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Signal Accuracy")
 
     accuracy = performance["Signal Accuracy"].dropna() * 100
-    st.bar_chart(accuracy)
+
+    fig = go.Figure(go.Bar(
+        x=accuracy.index,
+        y=accuracy.values,
+        marker_color=["#16a34a", "#dc2626"],
+        text=[f"{v:.2f}%" for v in accuracy],
+        textposition="outside"
+    ))
+
+    fig.update_layout(
+        height=350,
+        yaxis_title="Signal Accuracy (%)",
+        yaxis=dict(range=[0, 100]),
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.write(
         "BUY accuracy measures how often BUY stocks "
