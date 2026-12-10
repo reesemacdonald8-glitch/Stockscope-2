@@ -605,64 +605,66 @@ elif page == "Financial Ratio Analysis":
     st.subheader("Individual Financial Ratio Correlations")
 
     st.dataframe(ratios.round(4), use_container_width=True)
-    fig = go.Figure()
+    correlation = ratios["Excess Return"].sort_values(
+        ascending=False
+    )
 
-    for column, color in zip(
-        ratios.columns, ["#2563eb", "#94a3b8"]
-    ):
-        fig.add_trace(go.Bar(
-            name=column,
-            y=ratios.index,
-            x=ratios[column],
-            orientation="h",
-            marker_color=color,
-            text=ratios[column].round(3),
-            textposition="outside",
-            cliponaxis=False
-        ))
+    fig = go.Figure(go.Bar(
+        y=correlation.index,
+        x=correlation.values,
+        orientation="h",
+        marker_color=[
+            "#16a34a" if v >= 0 else "#dc2626"
+            for v in correlation
+        ],
+        text=[f"{v:.3f}" for v in correlation],
+        textposition="outside",
+        cliponaxis=False
+    ))
 
     fig.update_layout(
-        barmode="group",
-        height=650,
-        xaxis_title="Correlation Coefficient",
+        height=500,
+        xaxis_title="Correlation with Excess Return",
         yaxis=dict(autorange="reversed"),
-        legend=dict(orientation="h", y=1.08),
-        margin=dict(t=50, b=30, l=20, r=60)
+        showlegend=False,
+        margin=dict(t=20, b=40, l=20, r=60)
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
     st.caption(
-        "These are correlations of the raw financial ratios "
-        "with historical returns, not percentile rankings."
+        "Green indicates a positive relationship with "
+        "benchmark-adjusted returns. Red indicates a "
+        "negative relationship. Values closer to zero "
+        "indicate weaker relationships."
     )
 
     st.subheader("Investment Score Correlations")
 
     st.dataframe(scores.round(4), use_container_width=True)
-    fig = go.Figure()
+    correlation = scores["Excess Return"].sort_values(
+        ascending=False
+    )
 
-    for column, color in zip(
-        scores.columns, ["#2563eb", "#94a3b8"]
-    ):
-        fig.add_trace(go.Bar(
-            name=column,
-            y=scores.index,
-            x=scores[column],
-            orientation="h",
-            marker_color=color,
-            text=scores[column].round(3),
-            textposition="outside",
-            cliponaxis=False
-        ))
+    fig = go.Figure(go.Bar(
+        y=correlation.index,
+        x=correlation.values,
+        orientation="h",
+        marker_color=[
+            "#16a34a" if v >= 0 else "#dc2626"
+            for v in correlation
+        ],
+        text=[f"{v:.3f}" for v in correlation],
+        textposition="outside",
+        cliponaxis=False
+    ))
 
     fig.update_layout(
-        barmode="group",
         height=350,
-        xaxis_title="Correlation Coefficient",
+        xaxis_title="Correlation with Excess Return",
         yaxis=dict(autorange="reversed"),
-        legend=dict(orientation="h", y=1.12),
-        margin=dict(t=50, b=30, l=20, r=60)
+        showlegend=False,
+        margin=dict(t=20, b=40, l=20, r=60)
     )
 
     st.plotly_chart(fig, use_container_width=True)
