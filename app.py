@@ -311,12 +311,25 @@ elif page == "Company Analysis":
 
     st.subheader("Sector Comparison")
 
-    st.write(
-        f"Sector rank: {stock['Sector Rank']} "
-        f"out of {stock['Sector Company Count']} companies"
-    )
+    rank = int(stock["Sector Rank"])
+    total = int(stock["Sector Company Count"])
+    sector_score = stock["Sector Score"]
 
-    st.write(f"Sector score: {stock['Sector Score']:.2f}")
+    st.caption(f"{stock['sector']} sector")
+
+    c1, c2 = st.columns(2)
+
+    c1.metric("Sector Rank", f"{rank} / {total}")
+    c2.metric("Sector Score", f"{sector_score:.2f} / 100")
+
+    top_percent = (rank / total) * 100
+    rank_position = 1 - ((rank - 1) / max(total - 1, 1))
+
+    st.markdown(f"**Sector Ranking: Top {top_percent:.1f}%**")
+
+    st.progress(rank_position)
+
+    st.caption("Higher bar completion indicates a stronger sector ranking.")
 
     st.subheader("Investment Explanation")
     st.write(stock["Investment Explanation"])
