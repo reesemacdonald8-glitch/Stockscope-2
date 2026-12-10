@@ -605,7 +605,32 @@ elif page == "Financial Ratio Analysis":
     st.subheader("Individual Financial Ratio Correlations")
 
     st.dataframe(ratios.round(4), use_container_width=True)
-    st.bar_chart(ratios)
+    fig = go.Figure()
+
+    for column, color in zip(
+        ratios.columns, ["#2563eb", "#94a3b8"]
+    ):
+        fig.add_trace(go.Bar(
+            name=column,
+            y=ratios.index,
+            x=ratios[column],
+            orientation="h",
+            marker_color=color,
+            text=ratios[column].round(3),
+            textposition="outside",
+            cliponaxis=False
+        ))
+
+    fig.update_layout(
+        barmode="group",
+        height=650,
+        xaxis_title="Correlation Coefficient",
+        yaxis=dict(autorange="reversed"),
+        legend=dict(orientation="h", y=1.08),
+        margin=dict(t=50, b=30, l=20, r=60)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.caption(
         "These are correlations of the raw financial ratios "
@@ -615,7 +640,32 @@ elif page == "Financial Ratio Analysis":
     st.subheader("Investment Score Correlations")
 
     st.dataframe(scores.round(4), use_container_width=True)
-    st.bar_chart(scores)
+    fig = go.Figure()
+
+    for column, color in zip(
+        scores.columns, ["#2563eb", "#94a3b8"]
+    ):
+        fig.add_trace(go.Bar(
+            name=column,
+            y=scores.index,
+            x=scores[column],
+            orientation="h",
+            marker_color=color,
+            text=scores[column].round(3),
+            textposition="outside",
+            cliponaxis=False
+        ))
+
+    fig.update_layout(
+        barmode="group",
+        height=350,
+        xaxis_title="Correlation Coefficient",
+        yaxis=dict(autorange="reversed"),
+        legend=dict(orientation="h", y=1.12),
+        margin=dict(t=50, b=30, l=20, r=60)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.write(
         "Positive correlations indicate that higher values "
