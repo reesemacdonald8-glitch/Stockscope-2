@@ -29,7 +29,7 @@ def load_data():
 
 df, backtest, performance, ratios, scores = load_data()
 
-st.title("StockScope 2 📊")
+st.title("Stock Scope📊")
 st.subheader("Financial Screening and Investment Analysis")
 
 st.write(
