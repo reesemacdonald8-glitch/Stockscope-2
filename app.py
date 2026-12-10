@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 from pathlib import Path
 
+import plotly.express as px
+import plotly.graph_objects as go
 st.set_page_config(
     page_title="StockScope 2",
     page_icon="📊",
@@ -67,17 +69,81 @@ if page == "Market Overview":
     c4.metric("SELL", int((df["Investment Signal"] == "SELL").sum()))
 
     left, right = st.columns(2)
-
     with left:
         st.subheader("Investment Classifications")
-        st.bar_chart(df["Investment Signal"].value_counts())
+
+        signals = df["Investment Signal"].value_counts()
+
+        fig = go.Figure(go.Pie(
+            labels=["BUY", "HOLD", "SELL"],
+            values=[signals.get(s, 0) for s in ["BUY", "HOLD", "SELL"]],
+            hole=0.65,
+            marker=dict(colors=["#16a34a", "#d97706", "#dc2626"]),
+            textinfo="percent",
+            sort=False
+        ))
+
+        fig.update_layout(
+            height=300,
+            margin=dict(t=10, b=10, l=10, r=10),
+            legend=dict(orientation="h", x=0.5, xanchor="center"),
+            annotations=[dict(
+                text=f"{len(df):,}<br>Companies",
+                x=0.5, y=0.5,
+                showarrow=False,
+                font_size=16
+            )]
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
 
     with right:
         st.subheader("Risk Distribution")
-        st.bar_chart(df["Risk Level"].value_counts())
+
+        risks = df["Risk Level"].value_counts()
+
+        fig = go.Figure(go.Bar(
+            x=["Low", "Moderate", "High"],
+            y=[risks.get(r, 0) for r in ["Low", "Moderate", "High"]],
+            marker_color=["#16a34a", "#d97706", "#dc2626"],
+            text=[risks.get(r, 0) for r in ["Low", "Moderate", "High"]],
+            textposition="outside"
+        ))
+
+        fig.update_layout(
+            height=300,
+            margin=dict(t=25, b=10, l=10, r=10),
+            xaxis_title=None,
+            yaxis_title="Companies",
+            yaxis=dict(rangemode="tozero", range=[0, max(risks) * 1.2]),
+            showlegend=False
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Companies by Sector")
-    st.bar_chart(df["sector"].value_counts())
+
+    sectors = df["sector"].value_counts().sort_values()
+
+    fig = go.Figure(go.Bar(
+        x=sectors.values,
+        y=sectors.index,
+        orientation="h",
+        marker_color="#2563eb",
+        text=sectors.values,
+        textposition="outside"
+    ))
+
+    fig.update_layout(
+        height=400,
+        margin=dict(t=10, b=10, l=10, r=30),
+        xaxis_title="Number of Companies",
+        xaxis=dict(range=[0, max(sectors) * 1.2]),
+        yaxis_title=None,
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Highest Scoring Companies")
 
